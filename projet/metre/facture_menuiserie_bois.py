@@ -16,6 +16,7 @@ DESIG = 'F/P de portes pleines sur batie dormant y/c suggestion dim.83x220 à 1 
 SECTIONS = [('I', 'MENUISERIES BOIS RDC', [('I.1', 1), ('I.2', 2)]),
             ('II', 'MENUISERIES BOIS ETAGE 01', [('II.1', 3), ('II.2', 3)]),
             ('III', 'MENUISERIES BOIS ETAGE 02', [('III.1', 3), ('III.2', 2)])]
+AVANCE = 1500000
 NUM = '20261201'; DATE = '03/12/2026'
 
 
@@ -71,9 +72,11 @@ def construire():
     tr = Table(rr, colWidths=[16 * mm, 106 * mm, 60 * mm])
     tr.setStyle(TableStyle([('SPAN', (0, 0), (-1, 0)), ('SPAN', (0, -1), (1, -1)), ('BACKGROUND', (0, 0), (-1, 0), colors.Color(.85, .85, .85)), ('BACKGROUND', (0, -1), (-1, -1), colors.Color(.85, .85, .85)), ('FONT', (0, 0), (-1, 1), 'Times-Bold', 10), ('FONT', (0, 2), (-1, -2), 'Times-Roman', 10), ('FONT', (0, -1), (-1, -1), 'Times-Bold', 10), ('FONT', (2, 2), (2, -2), 'Times-Bold', 10),
                             ('ALIGN', (0, 0), (-1, 1), 'CENTER'), ('ALIGN', (0, -1), (1, -1), 'CENTER'), ('ALIGN', (2, 2), (2, -1), 'RIGHT'), ('GRID', (0, 0), (-1, -1), 0.5, colors.black), ('BOX', (0, 0), (-1, -1), 1.2, colors.black)]))
-    el += [tr, Spacer(1, 26), Paragraph('<font color="#888888">Arrêté cette présente facture à la somme de</font>', st(fs=11, ld=14, alignment=1)),
-           Paragraph('<b>%s francs CFA</b>' % (lettres(total)[0].upper() + lettres(total)[1:]), st(fs=11.5, ld=14, alignment=1)), Spacer(1, 22),
-           Paragraph('<b><u>MOUSSA DIARRASSOUBA</u></b>', st(fs=9, ld=11, alignment=2))]
+    av = Table([['AVANCE DE DEMARRAGE (achat, fabrication et pose des cadres)', f(AVANCE) + ' F CFA'], ['RESTE A PAYER APRES AVANCE', f(total - AVANCE) + ' F CFA']], colWidths=[122 * mm, 60 * mm])
+    av.setStyle(TableStyle([('FONT', (0, 0), (-1, -1), 'Times-Bold', 10), ('ALIGN', (1, 0), (1, -1), 'RIGHT'), ('GRID', (0, 0), (-1, -1), 0.5, colors.black), ('BOX', (0, 0), (-1, -1), 1.2, colors.black), ('BACKGROUND', (0, 0), (-1, 0), colors.Color(.93, .93, .93))]))
+    el += [tr, Spacer(1, 8), av, Spacer(1, 18), Paragraph('<font color="#888888">Arrêté cette présente facture à la somme de</font>', st(fs=11, ld=14, alignment=1)),
+           Paragraph('<b>%s francs CFA</b>' % (lettres(total)[0].upper() + lettres(total)[1:]), st(fs=11.5, ld=14, alignment=1)), Spacer(1, 16),
+           Paragraph('<b><u>MOUSSA DIARRASSOUBA</u></b><br/>Cachet et signature :', st(fs=9, ld=11, alignment=2)), Spacer(1, 60)]
     doc.build(el)
     return nb, total
 
