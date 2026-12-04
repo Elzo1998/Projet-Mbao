@@ -139,5 +139,50 @@ def construire():
     return {k: round(v, 2) for k, v in dict(cuisine_faience=CUIS_FAI, plan_travail=PT_TOT, toilette_faience=T_FAI, bac=BAC_TOT, terrasse=TERR_NETTE).items()}
 
 
+OUT2 = OUT.replace('Carrelage_toilette_cuisine_terrasse', 'Carrelage_par_type_de_carreau')
+
+
+def par_type():
+    """Regroupement par type de carreau (quantités globales, +10 %) et réduction de la terrasse."""
+    g = lambda *ns: round(sum(q(x) for x in ns), 2)
+    TYPES = [
+        ('Sol cuisine', 'Carreaux antidérapant 60 x 60, motif cuisine', 'm²', g(D_CUIS_SOL), PU_ANTI, 'sol de la cuisine'),
+        ('Sol toilette', 'Carreaux antidérapant 60 x 60, motif toilette (douche en pente comprise)', 'm²', g(T_SOL), PU_ANTI, 'sol de la toilette'),
+        ('Faïence cuisine + plan de travail (carreau identique)', 'Carreaux faïence 60 x 60, motif cuisine', 'm²', g(CUIS_FAI, PT_DESSUS, PT_DESSOUS, PT_LAT, PT_PIEDS), PU_FAIENCE,
+         f'murs {q(CUIS_FAI):.2f} + plan de travail {g(PT_DESSUS, PT_DESSOUS, PT_LAT, PT_PIEDS):.2f} (haut, bas, chants, pieds)'),
+        ('Bac lessive / vaisselle', 'Carreaux antidérapant 60 x 60, motif bac', 'm²', g(BAC_TOT), PU_ANTI, 'fond, parois, dessus et faces extérieures du contour'),
+        ('Faïence toilette', 'Carreaux faïence 60 x 60, autre motif', 'm²', g(T_FAI), PU_FAIENCE, 'murs pleine hauteur'),
+        ('Terrasse réduite : sol', 'Carreaux antidérapant 60 x 60 pour sol terrasse', 'm²', g(TERR_NETTE), PU_ANTI, 'terrasse 62.93 - bac 2.06'),
+        ('Terrasse réduite : plinthes', 'Plinthes antidérapant pour sol terrasse', 'ml', g(TERR_PLINTHE), PU_PLINTHE_ANTI, 'périmètre 34.84 - 2.85 - 0.95')]
+    wb = Workbook(); ws = wb.active; ws.title = 'PAR TYPE DE CARREAU'
+    th = Side(style='thin'); B = Border(left=th, right=th, top=th, bottom=th); GR = PatternFill('solid', fgColor='D9D9D9')
+    ws['A1'] = 'CARRELAGE TERRASSE (cuisine, toilette, bac) - QUANTITÉS GLOBALES PAR TYPE DE CARREAU'; ws['A1'].font = Font(bold=True, size=12)
+    ws['A2'] = 'Quantités = surfaces nettes + 10 %. P.U du devis de base. 04/12/2026'; ws['A2'].font = Font(italic=True, size=9)
+    for c, t in enumerate(('TYPE', 'CARREAU', 'U', 'Q GLOBALE', 'P.U', 'P.T', 'COMPOSITION'), 1):
+        x = ws.cell(row=4, column=c, value=t); x.font = Font(bold=True); x.fill = GR; x.border = B
+    r = 5
+    for t, d, u, qq, pu, comp in TYPES:
+        for c, v in enumerate((t, d, u, qq, pu, None, comp), 1): ws.cell(row=r, column=c, value=v).border = B
+        ws.cell(row=r, column=6, value=f'=ROUND(D{r}*E{r},0)').border = B
+        for c in (5, 6): ws.cell(row=r, column=c).number_format = '# ##0'
+        r += 1
+    ws.cell(row=r, column=2, value='TOTAL').font = Font(bold=True); ws.cell(row=r, column=6, value=f'=SUM(F5:F{r-1})').number_format = '# ##0" CFA"'
+    for col, w in zip('ABCDEFG', (46, 62, 5, 12, 9, 13, 62)): ws.column_dimensions[col].width = w
+    w2 = wb.create_sheet('TERRASSE REDUITE')
+    w2['A1'] = 'RÉDUCTION DE LA TERRASSE (cuisine, toilette et bac retirés du carrelage de terrasse)'; w2['A1'].font = Font(bold=True, size=12)
+    for c, t in enumerate(('POSTE', 'U', 'AVANT (devis de base)', 'APRÈS', 'DIFFÉRENCE'), 1):
+        x = w2.cell(row=3, column=c, value=t); x.font = Font(bold=True); x.fill = GR; x.border = B
+    for i, (p, u, a, b) in enumerate((('Surface de terrasse du plan (net)', 'm²', 92.53, TERR_NETTE + BAC_EMPRISE),
+                                      ('Surface carrelée antidérapant (IV.3, avec +10 %)', 'm²', 101.78, q(TERR_NETTE)),
+                                      ('Plinthes antidérapant terrasse (IV.4, avec +10 %)', 'ml', 61.19, q(TERR_PLINTHE))), 4):
+        for c, v in enumerate((p, u, a, round(b, 2), f'=D{i}-C{i}'), 1): w2.cell(row=i, column=c, value=v).border = B
+        w2.cell(row=i, column=5).number_format = '0.00'
+    w2['A8'] = 'Terrasse du plan : 92.53 avant, 62.93 après (cuisine 25.50 + toilette 3.59 + murs retirés) ; le bac (2.06) est carrelé à part.'
+    w2['A9'] = 'Plinthes : 34.84 de périmètre moins le mur sud de la toilette (2.85, porte et bac) et la porte de l\'ESC (0.95).'
+    for col, w in zip('ABCDE', (58, 6, 22, 12, 14)): w2.column_dimensions[col].width = w
+    wb.save(OUT2)
+    return [(t, qq, u) for t, d, u, qq, pu, comp in TYPES]
+
+
 if __name__ == '__main__':
-    print(construire())
+    print(construire()); print(par_type())
