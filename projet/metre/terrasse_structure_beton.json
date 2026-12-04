@@ -26,10 +26,10 @@
   {
    "nom": "T1",
    "b": 0.15,
-   "h": 0.4,
+   "h": 0.6,
    "L": 5.28,
-   "m3": 0.3168,
-   "note": "poutre nord (mitoyen), même portée et section que X1"
+   "m3": 0.4752,
+   "note": "poutre nord (mitoyen), 15x60 (client 04/12)"
   },
   {
    "nom": "T2",
@@ -42,9 +42,9 @@
   {
    "nom": "T3",
    "b": 0.15,
-   "h": 0.3,
+   "h": 0.4,
    "L": 4.68,
-   "m3": 0.2106,
+   "m3": 0.2808,
    "note": "poutre est de la cuisine (appui intermédiaire F3)"
   },
   {
@@ -61,15 +61,15 @@
    "h": 0.4,
    "L": 2.845,
    "m3": 0.1707,
-   "note": "poutre sud de la toilette = prolongement de X1 (15x40 ; 15x60 si le client confirme)"
+   "note": "poutre sud de la toilette = prolongement de X1"
   },
   {
    "nom": "T6",
    "b": 0.15,
-   "h": 0.3,
+   "h": 0.5,
    "L": 1.26,
-   "m3": 0.0567,
-   "note": "poutre est de la toilette"
+   "m3": 0.0945,
+   "note": "poutre est de la toilette, 15x50 (continuité future)"
   }
  ],
  "dalles": [
@@ -89,15 +89,15 @@
   }
  ],
  "poteaux_m3": 0.203,
- "poutres_m3": 1.173,
+ "poutres_m3": 1.439,
  "dalles_m3": 2.27,
- "beton_net_m3": 3.65,
- "beton_commande_m3": 3.83,
- "perte": "+5 %",
- "hourdis": 305,
- "ciment_t": 1.34,
- "ciment_sacs_50kg": 27,
- "sable_m3": 1.53,
- "gravier_m3": 3.06,
+ "beton_net_m3": 3.91,
+ "beton_commande_m3": 4.3,
+ "perte": "+10 %",
+ "hourdis": 320,
+ "ciment_t": 1.51,
+ "ciment_sacs_50kg": 31,
+ "sable_m3": 1.72,
+ "gravier_m3": 3.44,
  "dosage": "béton dosé à 350 kg/m3 : 0,35 t ciment + 0,40 m3 sable + 0,80 m3 gravier par m3 (base de prix de l'atelier)"
 }
