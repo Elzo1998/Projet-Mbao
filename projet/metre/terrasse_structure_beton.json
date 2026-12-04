@@ -1,0 +1,103 @@
+{
+ "poteaux": [
+  {
+   "nom": "F3",
+   "b": 0.15,
+   "h": 0.15,
+   "H": 3.0,
+   "m3": 0.0675
+  },
+  {
+   "nom": "F4",
+   "b": 0.15,
+   "h": 0.15,
+   "H": 3.0,
+   "m3": 0.0675
+  },
+  {
+   "nom": "E4",
+   "b": 0.15,
+   "h": 0.15,
+   "H": 3.0,
+   "m3": 0.0675
+  }
+ ],
+ "poutres": [
+  {
+   "nom": "T1",
+   "b": 0.15,
+   "h": 0.4,
+   "L": 5.28,
+   "m3": 0.3168,
+   "note": "poutre nord (mitoyen), même portée et section que X1"
+  },
+  {
+   "nom": "T2",
+   "b": 0.15,
+   "h": 0.4,
+   "L": 4.83,
+   "m3": 0.2898,
+   "note": "poutre ouest de la cuisine, section de B11"
+  },
+  {
+   "nom": "T3",
+   "b": 0.15,
+   "h": 0.3,
+   "L": 4.68,
+   "m3": 0.2106,
+   "note": "poutre est de la cuisine (appui intermédiaire F3)"
+  },
+  {
+   "nom": "T4",
+   "b": 0.15,
+   "h": 0.3,
+   "L": 2.845,
+   "m3": 0.128,
+   "note": "poutre nord de la toilette (même section que B8)"
+  },
+  {
+   "nom": "T5",
+   "b": 0.15,
+   "h": 0.4,
+   "L": 2.845,
+   "m3": 0.1707,
+   "note": "poutre sud de la toilette = prolongement de X1 (15x40 ; 15x60 si le client confirme)"
+  },
+  {
+   "nom": "T6",
+   "b": 0.15,
+   "h": 0.3,
+   "L": 1.26,
+   "m3": 0.0567,
+   "note": "poutre est de la toilette"
+  }
+ ],
+ "dalles": [
+  {
+   "nom": "N7 cuisine",
+   "epaisseur": "20+4",
+   "S": 25.5,
+   "m3_par_m2": 0.08,
+   "m3": 2.04
+  },
+  {
+   "nom": "N8 toilette",
+   "epaisseur": "12+4",
+   "S": 3.59,
+   "m3_par_m2": 0.064,
+   "m3": 0.23
+  }
+ ],
+ "poteaux_m3": 0.203,
+ "poutres_m3": 1.173,
+ "dalles_m3": 2.27,
+ "beton_net_m3": 3.65,
+ "beton_commande_m3": 3.83,
+ "perte": "+5 %",
+ "hourdis": 305,
+ "ciment_t": 1.34,
+ "ciment_sacs_50kg": 27,
+ "sable_m3": 1.53,
+ "gravier_m3": 3.06,
+ "dosage": "béton dosé à 350 kg/m3 : 0,35 t ciment + 0,40 m3 sable + 0,80 m3 gravier par m3 (base de prix de l'atelier)"
+}

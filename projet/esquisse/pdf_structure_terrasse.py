@@ -1,0 +1,239 @@
+"""MBAO - STRUCTURE TERRASSE (C-016) : continuité de la structure pour la cuisine fermée + la toilette (reprise de l'édicule).
+
+python3 -I projet/esquisse/pdf_structure_terrasse.py
+  -> projet/livrables/MBAO_Terrasse_structure_indiceA.pdf (p.1 plan de coffrage, p.2 métré béton + hypothèses)
+  -> projet/metre/terrasse_structure_beton.json
+
+Fond de la page 1 = page « COFFRAGE EDICULE » du coffrage D&F (cadre, cartouche, axes, édicule réalisé), échelle relevée 52.35 pt/m
+(axes 1 -> 3 = 284.3 pt = 5.43 m) ; le neuf est dessiné par-dessus avec les mêmes axes (relevés sur le vectoriel : voir AX / AY).
+Hypothèses (à viser par l'ingénieur) : section 15/15 des poteaux (comme K0 de l'édicule), poutres 15x40 / 15x30 (types de l'édicule), dalle 20+4
+(cuisine, comme N5) et 12+4 (toilette, comme N4/N6), dalle haute au niveau de l'édicule +14.05.
+"""
+import json, os, sys
+import pymupdf
+
+HERE = os.path.dirname(os.path.abspath(__file__)); PROJ = os.path.dirname(HERE)
+SRC = os.path.join(PROJ, 'source', 'PROJET_MBAO_Structure_Plan_Coffrage.pdf')
+OUT = os.path.join(PROJ, 'livrables', 'MBAO_Terrasse_structure_indiceA.pdf')
+OUTJ = os.path.join(PROJ, 'metre', 'terrasse_structure_beton.json')
+PG_EDI = 5
+K = 52.35                                                   # pt par m (relevé)
+X0, Y0 = 202.5, 159.6                                       # axe 1 / axe G (pt)
+AX = {1: 0.0, 3: 5.43, 4: 8.425}                            # m depuis l'axe 1
+AY = {'G': 0.0, 'F': 3.57, 'E': 4.98}                      # m depuis l'axe G
+MAG, ROU, JAU, NOI, BLE, GRI = (1, 0, 1), (1, 0, 0), (1, 0.75, 0), (0, 0, 0), (0, 0, 1), (0.45, 0.45, 0.45)
+def X(m): return X0 + K * m
+def Y(m): return Y0 + K * m
+
+# ----------------------------------------------------------------------------- données de structure
+C = 0.15                                                    # côté des poteaux K0 15/15
+H_POT = 3.00                                                # hauteur de béton d'un poteau (terrasse 10.65 -> dessous de poutre 13.65)
+POTEAUX = [  # nom, axe x, axe y, état
+    ('G1', 'x1', 'G', 'réalisé'), ('G3', 'x3', 'G', 'réalisé'),
+    ('E1', 'x1', 'E', 'édicule'), ('E3', 'x3', 'E', 'édicule'),
+    ('F3', 'x3', 'F', 'neuf'), ('F4', 'x4', 'F', 'neuf'), ('E4', 'x4', 'E', 'neuf')]
+# poutres neuves : nom, (x1,y1)->(x2,y2) en axes, section b/h, longueur LIBRE (entre nus des poteaux) calculée plus bas
+POUTRES = [
+    ('T1', ('x1', 'G'), ('x3', 'G'), 0.15, 0.40, 'poutre nord (mitoyen), même portée et section que X1'),
+    ('T2', ('x1', 'G'), ('x1', 'E'), 0.15, 0.40, 'poutre ouest de la cuisine, section de B11'),
+    ('T3', ('x3', 'G'), ('x3', 'E'), 0.15, 0.30, 'poutre est de la cuisine (appui intermédiaire F3)'),
+    ('T4', ('x3', 'F'), ('x4', 'F'), 0.15, 0.30, 'poutre nord de la toilette (même section que B8)'),
+    ('T5', ('x3', 'E'), ('x4', 'E'), 0.15, 0.40, 'poutre sud de la toilette = prolongement de X1 (15x40 ; 15x60 si le client confirme)'),
+    ('T6', ('x4', 'F'), ('x4', 'E'), 0.15, 0.30, 'poutre est de la toilette')]
+DALLES = [  # nom, nus intérieurs: largeur x (m) , portée y (m), épaisseur, hourdis h
+    ('N7 cuisine', 5.28, 4.83, '20+4', 0.20), ('N8 toilette', 2.85, 1.26, '12+4', 0.12)]
+NERV_B, ENTRAXE, COMPR = 0.10, 0.50, 0.04                   # nervure 10 cm, entraxe 50 cm, table de compression 4 cm
+HOURDIS_M2 = 10                                             # hourdis 0.20 x 0.40 : 10 / m2 (entraxe 0.50)
+DOS = {'ciment_t': 0.35, 'sable_m3': 0.40, 'gravier_m3': 0.80}   # par m3 de béton : base de prix de l'atelier (BA_POT, BA_POU...)
+PERTE = 1.05                                                # +5 % de perte
+SAC = 0.05
+
+
+def pt(nx, ny): return AX[int(nx[1:])], AY[ny]
+
+
+def longueur_libre(a, b):
+    (xa, ya), (xb, yb) = pt(*a), pt(*b)
+    L = abs(xb - xa) + abs(yb - ya)                            # poutres horizontales ou verticales
+    # moins un demi-poteau à chaque extrémité (poteau présent aux deux bouts)
+    return L - C
+
+
+def metre():
+    out = {'poteaux': [], 'poutres': [], 'dalles': []}
+    vp = 0
+    for nom, nx, ny, etat in POTEAUX:
+        if etat == 'neuf':
+            v = C * C * H_POT; vp += v
+            out['poteaux'].append({'nom': nom, 'b': C, 'h': C, 'H': H_POT, 'm3': round(v, 4)})
+    vb = 0
+    for nom, a, b, bb, hh, note in POUTRES:
+        L = longueur_libre(a, b)
+        # T3 : poteau intermédiaire F3 -> un demi-poteau en moins de chaque côté
+        if nom == 'T3': L -= C
+        if nom == 'T6': L = 1.26                                   # entre nus : toilette 1.26 (plan terrasse indice C)
+        v = bb * hh * L; vb += v
+        out['poutres'].append({'nom': nom, 'b': bb, 'h': hh, 'L': round(L, 3), 'm3': round(v, 4), 'note': note})
+    vd = 0; hourdis = 0
+    for nom, lx, ly, ep, hh in DALLES:
+        s = lx * ly
+        e = COMPR + NERV_B * hh / ENTRAXE
+        v = s * e; vd += v; hourdis += s * HOURDIS_M2
+        out['dalles'].append({'nom': nom, 'epaisseur': ep, 'S': round(s, 2), 'm3_par_m2': round(e, 4), 'm3': round(v, 3)})
+    net = vp + vb + vd; cmd = net * PERTE
+    out.update({'poteaux_m3': round(vp, 3), 'poutres_m3': round(vb, 3), 'dalles_m3': round(vd, 3), 'beton_net_m3': round(net, 2),
+                'beton_commande_m3': round(cmd, 2), 'perte': '+5 %', 'hourdis': int(round(hourdis * PERTE)),
+                'ciment_t': round(cmd * DOS['ciment_t'], 2), 'ciment_sacs_50kg': int(-(-cmd * DOS['ciment_t'] / SAC // 1)),
+                'sable_m3': round(cmd * DOS['sable_m3'], 2), 'gravier_m3': round(cmd * DOS['gravier_m3'], 2),
+                'dosage': 'béton dosé à 350 kg/m3 : 0,35 t ciment + 0,40 m3 sable + 0,80 m3 gravier par m3 (base de prix de l\'atelier)'})
+    return out
+
+
+# ----------------------------------------------------------------------------- dessin
+def rect_beam(pg, a, b, e=0.15, color=MAG, width=0.9, fill=None):
+    (xa, ya), (xb, yb) = pt(*a), pt(*b)
+    r = pymupdf.Rect(X(min(xa, xb) - e / 2), Y(min(ya, yb) - e / 2), X(max(xa, xb) + e / 2), Y(max(ya, yb) + e / 2))
+    pg.draw_rect(r, color=color, fill=fill, width=width)
+
+
+def txt(pg, x, y, s, size=7, color=NOI, rot=0, bold=False):
+    pg.insert_text((x, y), s, fontsize=size, color=color, rotate=rot, fontname='hebo' if bold else 'helv')
+
+
+def plan(pg):
+    # dalles : lignes de nervures (jaune) sens nord-sud, entraxe 0.50
+    for nom, xa, xb, ya, yb in (('N7', 0.075, 5.43 - 0.075, 0.075, 4.98 - 0.075), ('N8', 5.43 + 0.075, 8.425 - 0.075, 3.57 + 0.075, 4.98 - 0.075)):
+        x = xa + 0.25
+        while x < xb:
+            pg.draw_line((X(x), Y(ya)), (X(x), Y(yb)), color=JAU, width=0.7); x += ENTRAXE
+    # poutres neuves (magenta, fond blanc léger) puis poteaux
+    for nom, a, b, bb, hh, note in POUTRES:
+        rect_beam(pg, a, b)
+    for nom, nx, ny, etat in POTEAUX:
+        x, y = pt(nx, ny)
+        if etat in ('neuf', 'réalisé'):
+            pg.draw_rect(pymupdf.Rect(X(x - C / 2), Y(y - C / 2), X(x + C / 2), Y(y + C / 2)), color=ROU, fill=ROU if etat == 'neuf' else (1, 0.6, 0.6), width=0.8)
+    # libellés
+    txt(pg, X(1.2), Y(0) - 9, 'T1 (15X40) NEUF', 7)
+    txt(pg, X(0) - 4, Y(2.2), 'T2 (15X40) NEUF', 7, rot=90)
+    txt(pg, X(5.43) + 12, Y(1.0), 'T3 (15X30) NEUF', 7, rot=90)
+    txt(pg, X(5.43) + 40, Y(3.57) - 8, 'T4 (15X30) NEUF', 7)
+    txt(pg, X(5.43) + 40, Y(4.98) + 16, 'T5 (15X40) NEUF', 7)
+    txt(pg, X(8.425) + 11, Y(4.3), 'T6 (15X30)', 7, rot=90)
+    txt(pg, X(1.55), Y(2.3), '20+4  N7', 11, bold=True); txt(pg, X(1.55), Y(2.3) + 12, 'CUISINE  5.28 x 4.83', 8)
+    txt(pg, X(5.43) + 28, Y(4.4), '12+4  N8', 7.5, bold=True); txt(pg, X(5.43) + 28, Y(4.4) + 9, 'TOILETTE', 6.5)
+    for nom, nx, ny, etat in POTEAUX:
+        x, y = pt(nx, ny)
+        lab = {'neuf': 'K0 15/15', 'réalisé': 'K 15/15 réalisé'}.get(etat)
+        if lab and etat == 'neuf':
+            dx = {'F3': -62, 'F4': 6, 'E4': 6}[nom]; dy = {'F3': -10, 'F4': -8, 'E4': 14}[nom]
+            txt(pg, X(x) + dx, Y(y) + dy, f'{nom}  {lab}', 6.5, ROU)
+    txt(pg, X(0) - 6, Y(0) - 22, 'G1 réalisé', 6.5, ROU); txt(pg, X(5.43) - 14, Y(0) - 22, 'G3 réalisé', 6.5, ROU)
+    # côtes
+    pg.draw_line((X(0.075), Y(0) - 14), (X(5.355), Y(0) - 14), color=ROU, width=0.5); txt(pg, X(2.5), Y(0) - 16, '528', 7, ROU)
+    pg.draw_line((X(8.425) + 30, Y(3.645)), (X(8.425) + 30, Y(4.905)), color=ROU, width=0.5); txt(pg, X(8.425) + 33, Y(4.3), '126', 7, ROU, rot=90)
+    pg.draw_line((X(5.505), Y(5.2) + 6), (X(8.35), Y(5.2) + 6), color=ROU, width=0.5); txt(pg, X(6.5), Y(5.2) + 15, '285', 7, ROU)
+    # légende et notes (zone libre sous l'édicule)
+    bx = pymupdf.Rect(214, 640, 538, 940); pg.draw_rect(bx, color=NOI, fill=(1, 1, 1), width=0.6)
+    L = [('LÉGENDE', 9, True),
+         ('Poteau neuf K0 15/15 (rouge plein) : F3, F4, E4', 7, False), ('Poteau déjà réalisé (rose) : G1, G3 (fond de la cuisine)', 7, False),
+         ('Édicule réalisé (tracé d\'origine) : E1, E3, X1 à X4, dalle N6 12+4', 7, False), ('Poutre neuve (magenta) T1 à T6', 7, False),
+         ('Lignes jaunes : sens des nervures (entraxe 0.50)', 7, False), ('', 6, False),
+         ('NOTES (hypothèses à viser par l\'ingénieur)', 8, True),
+         ('1. Plan établi sur le coffrage D&F (PH ETAGE et EDICULE) : mêmes axes.', 6.5, False),
+         ('2. Dalle haute au niveau de l\'édicule +14.05 ; poteaux H 3.00 (terrasse +10.65).', 6.5, False),
+         ('3. Dalle cuisine 20+4 comme N5 ; toilette 12+4 comme N4 / N6 ; nervures N-S.', 6.5, False),
+         ('4. Poutres : types de l\'édicule (X1 15x40, X2 15x30). T5 prolonge X1.', 6.5, False),
+         ('5. E4 repose sur la poutre B18 (15x50) du plancher bas : à contrôler.', 6.5, False),
+         ('6. Sections des poteaux G1/G3 déjà coulés : à relever sur chantier.', 6.5, False),
+         ('7. Aciers : déjà achetés ; plan de ferraillage non fourni ici.', 6.5, False),
+         ('8. Dimensions en mètres. Dessiné d\'après l\'APS : aucune vérification BAEL signée.', 6.5, False)]
+    y = 654
+    for s, sz, b in L:
+        txt(pg, 222, y, s, sz, NOI, bold=b); y += sz + 6.5
+
+
+def cartouche(pg, src):
+    # titre : recouvrir « COFFRAGE EDICULE » et écrire le nouveau titre
+    for r in src.search_for('COFFRAGE EDICULE'):
+        pg.draw_rect(r + (-1, -1, 1, 1), color=None, fill=(1, 1, 1))
+        txt(pg, r.x0, r.y1 - 1.5, 'COFFRAGE TERRASSE', 10.5)
+        txt(pg, r.x0, r.y1 + 11, 'continuité : cuisine + toilette', 8)
+    for w in src.get_text('words'):
+        if w[4] == 'Indice': ix, iy = w[0], w[3]
+    txt(pg, ix + 2, iy + 12, 'A', 8); txt(pg, ix + 36, iy + 12, '04/12/26', 7)
+    txt(pg, 300, 82, 'TERRASSE  +10.65  -  structure de la continuité (neuf en couleur)', 8.5, GRI)
+
+
+def page_metre(doc, m):
+    pg = doc.new_page(width=841.92, height=1190.52)
+    txt(pg, 50, 60, 'MBAO - STRUCTURE TERRASSE : métré du béton et hypothèses', 15, bold=True)
+    txt(pg, 50, 78, 'Projet Mohamed BADIANE - D&F ENGINEERING - indice A - 04/12/26 - mètres', 8.5, GRI)
+    y = 110
+    def ligne(cols, bold=False, h=15, fond=None):
+        nonlocal y
+        if fond: pg.draw_rect(pymupdf.Rect(50, y - 11, 792, y + 4), color=None, fill=fond)
+        x = 54
+        for w, c in cols:
+            txt(pg, x, y, str(c), 8.5, bold=bold); x += w
+        y += h
+    ligne([(160, 'POTEAUX NEUFS'), (90, 'section'), (90, 'hauteur'), (90, 'volume m3')], True, fond=(0.9, 0.9, 0.9))
+    for p in m['poteaux']: ligne([(160, p['nom']), (90, '0.15 x 0.15'), (90, f"{p['H']:.2f}"), (90, f"{p['m3']:.3f}")])
+    ligne([(160, 'Total poteaux'), (90, ''), (90, ''), (90, f"{m['poteaux_m3']:.3f}")], True); y += 6
+    ligne([(160, 'POUTRES NEUVES'), (90, 'section'), (90, 'L libre (m)'), (90, 'volume m3'), (300, 'rôle')], True, fond=(0.9, 0.9, 0.9))
+    for p in m['poutres']: ligne([(160, p['nom']), (90, f"0.15 x {p['h']:.2f}"), (90, f"{p['L']:.2f}"), (90, f"{p['m3']:.3f}"), (300, p['note'][:62])])
+    ligne([(160, 'Total poutres'), (90, ''), (90, ''), (90, f"{m['poutres_m3']:.3f}")], True); y += 6
+    ligne([(160, 'DALLES (nervures + table)'), (90, 'épaisseur'), (90, 'surface m2'), (90, 'm3 / m2'), (90, 'volume m3')], True, fond=(0.9, 0.9, 0.9))
+    for p in m['dalles']: ligne([(160, p['nom']), (90, p['epaisseur']), (90, f"{p['S']:.2f}"), (90, f"{p['m3_par_m2']:.3f}"), (90, f"{p['m3']:.3f}")])
+    ligne([(160, 'Total dalles'), (90, ''), (90, ''), (90, ''), (90, f"{m['dalles_m3']:.3f}")], True); y += 12
+    pg.draw_rect(pymupdf.Rect(50, y - 12, 792, y + 92), color=NOI, fill=(1, 1, 0.85), width=0.8)
+    ligne([(330, f"BÉTON NET : {m['beton_net_m3']:.2f} m3   ->   À COMMANDER (+5 %) : {m['beton_commande_m3']:.2f} m3")], True, h=19)
+    ligne([(330, f"CIMENT : {m['ciment_t']:.2f} t = {m['ciment_sacs_50kg']} sacs de 50 kg")], True, h=19)
+    ligne([(330, f"SABLE : {m['sable_m3']:.2f} m3  (livraison par 4 m3 : 1 camion)")], True, h=19)
+    ligne([(330, f"GRAVIER : {m['gravier_m3']:.2f} m3  (livraison par 4 m3 : 1 camion)")], True, h=19)
+    ligne([(330, f"Hourdis : {m['hourdis']} (0.20 x 0.40, 10 / m2, +5 %) - hors demande, pour mémoire")], False, h=17); y += 14
+    for s in ('HYPOTHÈSES DU MÉTRÉ',
+              '- Béton dosé à 350 kg/m3 : par m3, 0,35 t de ciment + 0,40 m3 de sable + 0,80 m3 de gravier (base de prix de l\'atelier).',
+              '- Poutres comptées en b x h x longueur libre entre nus des poteaux (légère surestimation : la table de compression est comptée avec les dalles).',
+              '- Dalles : table de compression 4 cm + nervures 10 cm de large, entraxe 0.50, hauteur du hourdis (20 ou 12 cm).',
+              '- Poteaux : 3.00 de béton (terrasse +10.65 jusqu\'au dessous des poutres +13.65) ; niveau de dalle haute = niveau de l\'édicule +14.05 (hypothèse).',
+              '- Sont exclus : poteaux G1 et G3 (déjà coulés), édicule (réalisé), acier (déjà acheté), maçonnerie, enduits, chape, étanchéité, coffrage et étaiement.',
+              '- Sable et gravier aussi pour les enduits et la chape : prévoir en plus (non compris ici).'):
+        txt(pg, 54, y, s, 8.5 if s[0] != 'H' else 10, bold=(s[0] == 'H')); y += 15
+    y += 8
+    for s in ('POINTS À CONFIRMER PAR L\'INGÉNIEUR (aucun calcul BAEL signé dans ce document)',
+              '1. Poutre de la toilette : 15x40 (type X1 du plan) ou 15x60 (type B7 du dessous) ? Le métré est fait avec 15x40.',
+              '2. Poteau E4 posé sur la poutre B18 (15x50) du plancher bas : accord et ferraillage d\'attente.',
+              '3. Section réelle des poteaux G1 et G3 déjà coulés (15x15 supposé) et du niveau de dalle haute.',
+              '4. Portée de la dalle de cuisine : 4.83 m en 20+4 (même que N5 : 4.56) ; vérifier flèche et appuis.',
+              '5. Le toit sera-t-il accessible ou étanché seulement ? Cela change la charge de calcul.'):
+        txt(pg, 54, y, s, 8.5 if s[0] != 'P' else 10, bold=(s[0] == 'P')); y += 15
+
+
+def construire():
+    src = pymupdf.open(SRC)[PG_EDI]
+    sdoc = pymupdf.open(SRC)
+    doc = pymupdf.open(); pg = doc.new_page(width=src.rect.width, height=src.rect.height)
+    pg.show_pdf_page(pg.rect, sdoc, PG_EDI)
+    plan(pg); cartouche(pg, src)
+    m = metre(); page_metre(doc, m)
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    doc.save(OUT); json.dump(m, open(OUTJ, 'w'), ensure_ascii=False, indent=1)
+    return m
+
+
+def controler(m):
+    err = []
+    assert abs(5.28 * 4.83 - 25.50) < 0.01
+    if abs(AX[3] - 5.43) > 0.001 or abs(AY['E'] - 4.98) > 0.001: err.append('axes')
+    # recomptage indépendant (m3) à la main
+    chk = 3 * 0.15 * 0.15 * 3.0 + 0.15 * (0.4 * 5.28 + 0.4 * 4.83 + 0.3 * (4.83 - 0.15) + 0.3 * 2.85 + 0.4 * 2.85 + 0.3 * 1.26) \
+        + 25.5 * (0.04 + 0.1 * 0.20 / 0.5) + 3.591 * (0.04 + 0.1 * 0.12 / 0.5)
+    if abs(chk - m['beton_net_m3']) > 0.02: err.append(f'recompte {chk:.3f} <> {m["beton_net_m3"]}')
+    return err
+
+
+if __name__ == '__main__':
+    m = construire(); e = controler(m)
+    print(json.dumps({k: m[k] for k in ('poteaux_m3', 'poutres_m3', 'dalles_m3', 'beton_net_m3', 'beton_commande_m3', 'ciment_t', 'ciment_sacs_50kg', 'sable_m3', 'gravier_m3', 'hourdis')}, ensure_ascii=False))
+    print('contrôles :', 'OK' if not e else e); sys.exit(1 if e else 0)
