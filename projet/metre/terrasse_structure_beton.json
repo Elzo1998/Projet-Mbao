@@ -179,12 +179,15 @@
   "plateau_sable_m3": 0.186,
   "plateau_gravier_m3": 0.372,
   "gravier_total_m3": 0.54,
-  "enduit_murs_m2": 160.4,
+  "enduit_bac_m2": 3.75,
+  "enduit_plan_travail_m2": 12.65,
+  "enduit_poutres_m2": 19.19,
+  "enduit_murs_m2": 199.5,
   "enduit_plafond_m2": 32.0,
-  "enduit_ciment_t": 1.44,
-  "enduit_sable_m3": 4.52,
-  "ciment_total_t": 2.19,
-  "ciment_total_sacs": 44,
-  "sable_total_m3": 6.65
+  "enduit_ciment_t": 1.74,
+  "enduit_sable_m3": 5.46,
+  "ciment_total_t": 2.49,
+  "ciment_total_sacs": 50,
+  "sable_total_m3": 7.59
  }
 }

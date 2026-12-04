@@ -70,3 +70,4 @@ Maçonnerie ajoutée (page 3, 04/12) : 72.9 m2 de murs en agglos creux 15, 1051 
 Enduit ajouté (p.3) : total structure+maçonnerie+enduit ciment 3.51 t (71 sacs), sable 8.09 m3, gravier 3.61 m3.
 
 ## Carrelage terrasse (C-017, 04/12) : projet/metre/carrelage_terrasse.py -> projet/livrables/MBAO_Carrelage_toilette_cuisine_terrasse.xlsx (sous-total 3 282 720 CFA contre 1 779 058). Maçonnerie p.3 mise à jour : contour du bac, 6 pieds du plan de travail, plateau BA (hypothèses à valider). Totaux matériaux : ciment 3.70 t (74 sacs), sable 8.37 m3, gravier 3.98 m3, agglos 1109.
+Enduit étendu (bac, plan de travail, poutres) : total ciment 4.00 t (81 sacs), sable 9.31 m3, gravier 3.98 m3.

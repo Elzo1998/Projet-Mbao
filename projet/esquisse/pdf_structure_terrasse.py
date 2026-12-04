@@ -129,7 +129,13 @@ def maconnerie():
     out.update({'plateau_ciment_t': round(pc, 3), 'plateau_sable_m3': round(ps, 3), 'plateau_gravier_m3': round(pg_, 3)})
     out['gravier_total_m3'] = round(out['linteaux_gravier_m3'] + pg_, 2)
     # enduit ciment dosé à 350 (base de prix : END par m2 de mur, ENDP par m2 de plafond), les 2 faces des murs
-    sm, sp = 2 * net * PERTE, (25.50 + 3.59) * PERTE
+    # + éléments neufs : bac (parois intérieures 2.14 + extérieures 1.19 + dessus 0.42), 6 pieds du plan de travail (6.48), plateau (dessous 5.29 + chants 0.88),
+    # faces des poutres neuves au-dessus des murs (2 x h x longueur)
+    s_bac_e = 2.136 + 1.188 + 0.423
+    s_pdt_e = 6 * (0.15 * 0.80 + 2 * 0.60 * 0.80) + 5.286 + 0.881
+    s_poutres_e = sum((2 * hh * (1.26 if nm == 'T6' else longueur_libre(a_, b_) - (C if nm == 'T3' else 0))) for nm, a_, b_, bb, hh, note in POUTRES)
+    out.update({'enduit_bac_m2': round(s_bac_e, 2), 'enduit_plan_travail_m2': round(s_pdt_e, 2), 'enduit_poutres_m2': round(s_poutres_e, 2)})
+    sm, sp = (2 * net + s_bac_e + s_pdt_e + s_poutres_e) * PERTE, (25.50 + 3.59) * PERTE
     out.update({'enduit_murs_m2': round(sm, 1), 'enduit_plafond_m2': round(sp, 1),
                 'enduit_ciment_t': round(sm * 0.0077 + sp * 0.0063, 2), 'enduit_sable_m3': round(sm * 0.0242 + sp * 0.0198, 2)})
     out['ciment_total_t'] = round(out['mortier_ciment_t'] + out['linteaux_ciment_t'] + out['enduit_ciment_t'] + pc, 2)
@@ -153,21 +159,21 @@ def page_maco(doc, q, m):
     ligne([(280, 'MURS NEUFS (épaisseur 0.15)'), (70, 'long.'), (70, 'haut.'), (80, 'brute m2'), (80, 'ouvert. m2'), (80, 'nette m2')], True, fond=(0.9, 0.9, 0.9))
     for w in q['murs']: ligne([(280, w['nom']), (70, f"{w['L']:.2f}"), (70, f"{w['h']:.2f}"), (80, f"{w['S_brute']:.2f}"), (80, f"{w['ouvertures']:.2f}"), (80, f"{w['S_nette']:.2f}")])
     ligne([(280, 'TOTAL'), (70, ''), (70, ''), (80, f"{q['S_brute']:.2f}"), (80, f"{q['S_ouvertures']:.2f}"), (80, f"{q['S_nette']:.2f}")], True); y += 10
-    pg.draw_rect(pymupdf.Rect(50, y - 12, 792, y + 176), color=NOI, fill=(1, 1, 0.85), width=0.8)
+    pg.draw_rect(pymupdf.Rect(50, y - 12, 792, y + 192), color=NOI, fill=(1, 1, 0.85), width=0.8)
     ligne([(330, f"AGGLOS CREUX 15x20x40 : {q['agglos_commande']} u à commander (net {q['agglos_nets']} + 10 %)")], True, h=19)
     ligne([(330, f"  dont contour du bac (2 rangs, h 0.40) {q['S_bac']:.2f} m2 et 6 pieds du plan de travail {q['S_pieds']:.2f} m2 (hypothèse à valider)")], False, h=17)
     ligne([(330, f"PLATEAU du plan de travail en L, béton armé 8 cm, 5.29 m2 : {q['plateau_m3_commande']:.2f} m3 -> ciment {q['plateau_ciment_t']:.2f} t, sable {q['plateau_sable_m3']:.2f} m3, gravier {q['plateau_gravier_m3']:.2f} m3 (fer à ajouter)")], True, h=19)
     ligne([(330, f"MORTIER des joints : ciment {q['mortier_ciment_t']:.2f} t ; sable {q['mortier_sable_m3']:.2f} m3")], True, h=19)
     ligne([(330, f"LINTEAUX béton 15x20 ({q['linteaux_ml']:.1f} ml) : {q['linteaux_m3_commande']:.2f} m3 -> ciment {q['linteaux_ciment_t']:.2f} t, sable {q['linteaux_sable_m3']:.2f} m3, gravier {q['linteaux_gravier_m3']:.2f} m3")], True, h=19)
-    ligne([(330, f"ENDUIT ciment dosé à 350 : murs 2 faces {q['enduit_murs_m2']:.0f} m2 + plafond {q['enduit_plafond_m2']:.0f} m2 -> ciment {q['enduit_ciment_t']:.2f} t ; sable {q['enduit_sable_m3']:.2f} m3")], True, h=19)
+    ligne([(330, f"ENDUIT ciment dosé à 350 (murs 2 faces, bac, plan de travail, poutres) {q['enduit_murs_m2']:.0f} m2 + plafond {q['enduit_plafond_m2']:.0f} m2 -> ciment {q['enduit_ciment_t']:.2f} t ; sable {q['enduit_sable_m3']:.2f} m3")], True, h=19)
     ligne([(330, f"CIMENT en plus de la structure : {q['ciment_total_t']:.2f} t = {q['ciment_total_sacs']} sacs ; SABLE en plus : {q['sable_total_m3']:.2f} m3")], True, h=19); y += 22
     ligne([(330, f"TOTAL GÉNÉRAL structure + maçonnerie : ciment {m['ciment_t'] + q['ciment_total_t']:.2f} t ({m['ciment_sacs_50kg'] + q['ciment_total_sacs']} sacs) ; sable {m['sable_m3'] + q['sable_total_m3']:.2f} m3 ; gravier {m['gravier_m3'] + q['gravier_total_m3']:.2f} m3")], True, h=22)
     for s in ('HYPOTHÈSES', '- Hauteur de mur = 3.40 (terrasse +10.65 à dalle haute +14.05) moins la hauteur de la poutre qui couvre le mur.',
               '- Longueurs libres entre nus des poteaux ; ouvertures déduites : fenêtre cuisine 2.00 x 1.25, fenêtre toilette 1.00 x 0.60, deux portes 0.95 x 2.20.',
               '- Base de prix de l\'atelier (AGC) par m2 : 13.1 agglos, 0.006 t de ciment, 0.022 m3 de sable (mortier dosé à 300, joints et casse compris).',
               '- Linteaux : 15x20, ouverture + 0.20 d\'appui de chaque côté. Aciers des linteaux exclus (le fer est acheté).',
-              '- Enduit : 2 faces des murs (net + 10 %) et plafond des 2 dalles ; base de prix END 0.0077 t ciment et 0.0242 m3 sable par m2 ; ENDP 0.0063 t et 0.0198 m3.',
-              '- Non comptés : faces des poutres et poteaux, tableaux de baies.',
+              '- Enduit : 2 faces des murs, bac (intérieur, extérieur, dessus), pieds et plateau du plan de travail, faces des poutres, plafond des 2 dalles ; base de prix END et ENDP.',
+              '- Non comptés : chape de pose et enduit de sol, tableaux de baies (compris dans les murs).',
               '- Sont exclus : chape, carrelage, étanchéité, acrotère, escalier et murs de l\'ESC (hors cuisine et toilette), cloisons intérieures.',
               '- Le mur sud de la cuisine (axe E) est aussi le mur nord de l\'ESC : compté une seule fois, côté cuisine.'):
         y += 4; txt(pg, 54, y, s, 8.5 if s[0] != 'H' else 10, bold=(s[0] == 'H')); y += 14
