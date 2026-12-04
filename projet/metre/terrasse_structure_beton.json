@@ -171,9 +171,13 @@
   "linteaux_ciment_t": 0.075,
   "linteaux_sable_m3": 0.086,
   "linteaux_gravier_m3": 0.172,
-  "ciment_total_t": 0.56,
-  "ciment_total_sacs": 12,
-  "sable_total_m3": 1.85,
-  "gravier_total_m3": 0.172
+  "ciment_total_t": 2.0,
+  "ciment_total_sacs": 40,
+  "sable_total_m3": 6.37,
+  "gravier_total_m3": 0.172,
+  "enduit_murs_m2": 160.4,
+  "enduit_plafond_m2": 32.0,
+  "enduit_ciment_t": 1.44,
+  "enduit_sable_m3": 4.52
  }
 }
