@@ -113,24 +113,28 @@ def maconnerie():
         out['S_brute'] += brute; out['S_ouvertures'] += o
         ling += sum(l + 0.40 for _, l, hh in ouv)
     net = out['S_brute'] - out['S_ouvertures']
-    cmd = net * PERTE
+    # ouvrages intérieurs (C-017) : contour du bac (2 rangs = 0.40, 15 cm, côtés sud 1.87 et ouest 0.95) et pieds du plan de travail (6 x 0.60 x 0.80)
+    s_bac, s_pieds, v_pdt = (1.87 + 0.95) * 0.40, 6 * 0.60 * 0.80, 5.286 * 0.08
+    extra = s_bac + s_pieds
+    out.update({'S_bac': round(s_bac, 3), 'S_pieds': round(s_pieds, 2), 'plateau_m3_net': round(v_pdt, 3), 'plateau_m3_commande': round(v_pdt * PERTE, 3)})
+    net_tot = net + extra
+    cmd = net_tot * PERTE
     vl = ling * LINTEAU * PERTE
     out.update({'S_brute': round(out['S_brute'], 2), 'S_ouvertures': round(out['S_ouvertures'], 2), 'S_nette': round(net, 2),
-                'agglos_nets': int(round(net * AGC_M2)), 'agglos_commande': int(-(-net * AGC_M2 * PERTE // 1)),
+                'agglos_nets': int(round(net_tot * AGC_M2)), 'agglos_commande': int(-(-net_tot * AGC_M2 * PERTE // 1)),
                 'mortier_ciment_t': round(cmd * CIM_M2, 3), 'mortier_sable_m3': round(cmd * SAB_M2, 2),
                 'linteaux_ml': round(ling, 2), 'linteaux_m3_commande': round(vl, 3),
                 'linteaux_ciment_t': round(vl * DOS['ciment_t'], 3), 'linteaux_sable_m3': round(vl * DOS['sable_m3'], 3), 'linteaux_gravier_m3': round(vl * DOS['gravier_m3'], 3)})
-    out['ciment_total_t'] = round(out['mortier_ciment_t'] + out['linteaux_ciment_t'], 2)
-    out['ciment_total_sacs'] = int(-(-(out['mortier_ciment_t'] + out['linteaux_ciment_t']) / SAC // 1))
-    out['sable_total_m3'] = round(out['mortier_sable_m3'] + out['linteaux_sable_m3'], 2)
-    out['gravier_total_m3'] = out['linteaux_gravier_m3']
+    pc, ps, pg_ = v_pdt * PERTE * DOS['ciment_t'], v_pdt * PERTE * DOS['sable_m3'], v_pdt * PERTE * DOS['gravier_m3']
+    out.update({'plateau_ciment_t': round(pc, 3), 'plateau_sable_m3': round(ps, 3), 'plateau_gravier_m3': round(pg_, 3)})
+    out['gravier_total_m3'] = round(out['linteaux_gravier_m3'] + pg_, 2)
     # enduit ciment dosé à 350 (base de prix : END par m2 de mur, ENDP par m2 de plafond), les 2 faces des murs
     sm, sp = 2 * net * PERTE, (25.50 + 3.59) * PERTE
     out.update({'enduit_murs_m2': round(sm, 1), 'enduit_plafond_m2': round(sp, 1),
                 'enduit_ciment_t': round(sm * 0.0077 + sp * 0.0063, 2), 'enduit_sable_m3': round(sm * 0.0242 + sp * 0.0198, 2)})
-    out['ciment_total_t'] = round(out['mortier_ciment_t'] + out['linteaux_ciment_t'] + out['enduit_ciment_t'], 2)
+    out['ciment_total_t'] = round(out['mortier_ciment_t'] + out['linteaux_ciment_t'] + out['enduit_ciment_t'] + pc, 2)
     out['ciment_total_sacs'] = int(-(-out['ciment_total_t'] / SAC // 1))
-    out['sable_total_m3'] = round(out['mortier_sable_m3'] + out['linteaux_sable_m3'] + out['enduit_sable_m3'], 2)
+    out['sable_total_m3'] = round(out['mortier_sable_m3'] + out['linteaux_sable_m3'] + out['enduit_sable_m3'] + ps, 2)
     return out
 
 
@@ -149,8 +153,10 @@ def page_maco(doc, q, m):
     ligne([(280, 'MURS NEUFS (épaisseur 0.15)'), (70, 'long.'), (70, 'haut.'), (80, 'brute m2'), (80, 'ouvert. m2'), (80, 'nette m2')], True, fond=(0.9, 0.9, 0.9))
     for w in q['murs']: ligne([(280, w['nom']), (70, f"{w['L']:.2f}"), (70, f"{w['h']:.2f}"), (80, f"{w['S_brute']:.2f}"), (80, f"{w['ouvertures']:.2f}"), (80, f"{w['S_nette']:.2f}")])
     ligne([(280, 'TOTAL'), (70, ''), (70, ''), (80, f"{q['S_brute']:.2f}"), (80, f"{q['S_ouvertures']:.2f}"), (80, f"{q['S_nette']:.2f}")], True); y += 10
-    pg.draw_rect(pymupdf.Rect(50, y - 12, 792, y + 134), color=NOI, fill=(1, 1, 0.85), width=0.8)
+    pg.draw_rect(pymupdf.Rect(50, y - 12, 792, y + 176), color=NOI, fill=(1, 1, 0.85), width=0.8)
     ligne([(330, f"AGGLOS CREUX 15x20x40 : {q['agglos_commande']} u à commander (net {q['agglos_nets']} + 10 %)")], True, h=19)
+    ligne([(330, f"  dont contour du bac (2 rangs, h 0.40) {q['S_bac']:.2f} m2 et 6 pieds du plan de travail {q['S_pieds']:.2f} m2 (hypothèse à valider)")], False, h=17)
+    ligne([(330, f"PLATEAU du plan de travail en L, béton armé 8 cm, 5.29 m2 : {q['plateau_m3_commande']:.2f} m3 -> ciment {q['plateau_ciment_t']:.2f} t, sable {q['plateau_sable_m3']:.2f} m3, gravier {q['plateau_gravier_m3']:.2f} m3 (fer à ajouter)")], True, h=19)
     ligne([(330, f"MORTIER des joints : ciment {q['mortier_ciment_t']:.2f} t ; sable {q['mortier_sable_m3']:.2f} m3")], True, h=19)
     ligne([(330, f"LINTEAUX béton 15x20 ({q['linteaux_ml']:.1f} ml) : {q['linteaux_m3_commande']:.2f} m3 -> ciment {q['linteaux_ciment_t']:.2f} t, sable {q['linteaux_sable_m3']:.2f} m3, gravier {q['linteaux_gravier_m3']:.2f} m3")], True, h=19)
     ligne([(330, f"ENDUIT ciment dosé à 350 : murs 2 faces {q['enduit_murs_m2']:.0f} m2 + plafond {q['enduit_plafond_m2']:.0f} m2 -> ciment {q['enduit_ciment_t']:.2f} t ; sable {q['enduit_sable_m3']:.2f} m3")], True, h=19)

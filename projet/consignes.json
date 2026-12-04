@@ -154,6 +154,15 @@
    "preuve": "",
    "source": "client 04/12",
    "maj": "2026-12-04 19:37"
+  },
+  {
+   "id": "C-017",
+   "date": "2026-12-04",
+   "texte": "C-017 : carrelage TERRASSE cuisine+toilette : fichier Excel 'carrelage toilette cuisine terrasse' avec designations du devis de base (60x60 gres cerame, plinthes, faience, antiderapant), cuisine sol antiderapant a part, toilette sol antiderapant a part, bac vaisselle (surface + contours h0.40) antiderapant a part, faience pleine hauteur cuisine = meme carreau sur plan de travail en L (faces haute, basse, laterale, pieds), faience toilette pleine hauteur autre motif ; carrelage terrasse diminue d'autant ; AJOUTER a la maconnerie : contour du bac (2 rangs) et plan de travail en maconnerie + beton arme",
+   "statut": "fait",
+   "preuve": "",
+   "source": "client 04/12",
+   "maj": "2026-12-04 20:01"
   }
  ]
 }
