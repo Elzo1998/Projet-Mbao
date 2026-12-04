@@ -99,5 +99,81 @@
  "ciment_sacs_50kg": 31,
  "sable_m3": 1.72,
  "gravier_m3": 3.44,
- "dosage": "béton dosé à 350 kg/m3 : 0,35 t ciment + 0,40 m3 sable + 0,80 m3 gravier par m3 (base de prix de l'atelier)"
+ "dosage": "béton dosé à 350 kg/m3 : 0,35 t ciment + 0,40 m3 sable + 0,80 m3 gravier par m3 (base de prix de l'atelier)",
+ "maconnerie": {
+  "murs": [
+   {
+    "nom": "Cuisine - mur nord (mitoyen)",
+    "L": 5.28,
+    "h": 2.8,
+    "S_brute": 14.78,
+    "ouvertures": 0,
+    "S_nette": 14.78
+   },
+   {
+    "nom": "Cuisine - mur ouest",
+    "L": 4.83,
+    "h": 3.0,
+    "S_brute": 14.49,
+    "ouvertures": 0,
+    "S_nette": 14.49
+   },
+   {
+    "nom": "Cuisine - mur est (dont mur ouest de la toilette)",
+    "L": 4.68,
+    "h": 3.0,
+    "S_brute": 14.04,
+    "ouvertures": 2.5,
+    "S_nette": 11.54
+   },
+   {
+    "nom": "Cuisine - mur sud (côté escalier)",
+    "L": 5.28,
+    "h": 3.0,
+    "S_brute": 15.84,
+    "ouvertures": 2.09,
+    "S_nette": 13.75
+   },
+   {
+    "nom": "Toilette - mur nord",
+    "L": 2.85,
+    "h": 3.1,
+    "S_brute": 8.84,
+    "ouvertures": 0.6,
+    "S_nette": 8.24
+   },
+   {
+    "nom": "Toilette - mur est",
+    "L": 1.26,
+    "h": 2.9,
+    "S_brute": 3.65,
+    "ouvertures": 0,
+    "S_nette": 3.65
+   },
+   {
+    "nom": "Toilette - mur sud",
+    "L": 2.85,
+    "h": 3.0,
+    "S_brute": 8.55,
+    "ouvertures": 2.09,
+    "S_nette": 6.46
+   }
+  ],
+  "S_brute": 80.19,
+  "S_ouvertures": 7.28,
+  "S_nette": 72.91,
+  "agglos_nets": 955,
+  "agglos_commande": 1051,
+  "mortier_ciment_t": 0.481,
+  "mortier_sable_m3": 1.76,
+  "linteaux_ml": 6.5,
+  "linteaux_m3_commande": 0.215,
+  "linteaux_ciment_t": 0.075,
+  "linteaux_sable_m3": 0.086,
+  "linteaux_gravier_m3": 0.172,
+  "ciment_total_t": 0.56,
+  "ciment_total_sacs": 12,
+  "sable_total_m3": 1.85,
+  "gravier_total_m3": 0.172
+ }
 }

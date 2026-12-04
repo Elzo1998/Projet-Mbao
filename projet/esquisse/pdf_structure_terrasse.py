@@ -89,6 +89,73 @@ def metre():
     return out
 
 
+
+# ----------------------------------------------------------------------------- maçonnerie (agglos creux de 15, base de prix de l'atelier : AGC)
+H_ETAGE = 3.40                                              # terrasse +10.65 -> dalle haute +14.05 ; hauteur de mur = 3.40 - hauteur de la poutre qui le couvre
+MURS = [  # nom, longueur libre (m), poutre au-dessus (m), ouvertures (nom, l, h)
+    ('Cuisine - mur nord (mitoyen)', 5.28, 0.60, []),
+    ('Cuisine - mur ouest', 4.83, 0.40, []),
+    ('Cuisine - mur est (dont mur ouest de la toilette)', 4.68, 0.40, [('fenêtre cuisine', 2.00, 1.25)]),
+    ('Cuisine - mur sud (côté escalier)', 5.28, 0.40, [('porte cuisine', 0.95, 2.20)]),
+    ('Toilette - mur nord', 2.85, 0.30, [('fenêtre toilette', 1.00, 0.60)]),
+    ('Toilette - mur est', 1.26, 0.50, []),
+    ('Toilette - mur sud', 2.85, 0.40, [('porte toilette', 0.95, 2.20)])]
+AGC_M2, CIM_M2, SAB_M2 = 13.1, 0.006, 0.022                 # par m2 de mur : agglos, ciment (t), sable (m3) - base AGC (mortier dosé à 300, joints et casse compris)
+LINTEAU = 0.15 * 0.20                                       # linteaux béton 15x20, appui 0.20 de chaque côté
+
+
+def maconnerie():
+    out = {'murs': [], 'S_brute': 0, 'S_ouvertures': 0}
+    ling = 0.0
+    for nom, L, hp, ouv in MURS:
+        h = round(H_ETAGE - hp, 2); brute = L * h; o = sum(l * hh for _, l, hh in ouv)
+        out['murs'].append({'nom': nom, 'L': L, 'h': h, 'S_brute': round(brute, 2), 'ouvertures': round(o, 2), 'S_nette': round(brute - o, 2)})
+        out['S_brute'] += brute; out['S_ouvertures'] += o
+        ling += sum(l + 0.40 for _, l, hh in ouv)
+    net = out['S_brute'] - out['S_ouvertures']
+    cmd = net * PERTE
+    vl = ling * LINTEAU * PERTE
+    out.update({'S_brute': round(out['S_brute'], 2), 'S_ouvertures': round(out['S_ouvertures'], 2), 'S_nette': round(net, 2),
+                'agglos_nets': int(round(net * AGC_M2)), 'agglos_commande': int(-(-net * AGC_M2 * PERTE // 1)),
+                'mortier_ciment_t': round(cmd * CIM_M2, 3), 'mortier_sable_m3': round(cmd * SAB_M2, 2),
+                'linteaux_ml': round(ling, 2), 'linteaux_m3_commande': round(vl, 3),
+                'linteaux_ciment_t': round(vl * DOS['ciment_t'], 3), 'linteaux_sable_m3': round(vl * DOS['sable_m3'], 3), 'linteaux_gravier_m3': round(vl * DOS['gravier_m3'], 3)})
+    out['ciment_total_t'] = round(out['mortier_ciment_t'] + out['linteaux_ciment_t'], 2)
+    out['ciment_total_sacs'] = int(-(-(out['mortier_ciment_t'] + out['linteaux_ciment_t']) / SAC // 1))
+    out['sable_total_m3'] = round(out['mortier_sable_m3'] + out['linteaux_sable_m3'], 2)
+    out['gravier_total_m3'] = out['linteaux_gravier_m3']
+    return out
+
+
+def page_maco(doc, q, m):
+    pg = doc.new_page(width=841.92, height=1190.52)
+    txt(pg, 50, 60, 'MBAO - TERRASSE : maçonnerie (agglos creux de 15)', 15, bold=True)
+    txt(pg, 50, 78, 'Projet Mohamed BADIANE - D&F ENGINEERING - indice A - 04/12/26 - mètres - majoration 10 %', 8.5, GRI)
+    y = 110
+    def ligne(cols, bold=False, h=15, fond=None):
+        nonlocal y
+        if fond: pg.draw_rect(pymupdf.Rect(50, y - 11, 792, y + 4), color=None, fill=fond)
+        x = 54
+        for w, c in cols:
+            txt(pg, x, y, str(c), 8.5, bold=bold); x += w
+        y += h
+    ligne([(280, 'MURS NEUFS (épaisseur 0.15)'), (70, 'long.'), (70, 'haut.'), (80, 'brute m2'), (80, 'ouvert. m2'), (80, 'nette m2')], True, fond=(0.9, 0.9, 0.9))
+    for w in q['murs']: ligne([(280, w['nom']), (70, f"{w['L']:.2f}"), (70, f"{w['h']:.2f}"), (80, f"{w['S_brute']:.2f}"), (80, f"{w['ouvertures']:.2f}"), (80, f"{w['S_nette']:.2f}")])
+    ligne([(280, 'TOTAL'), (70, ''), (70, ''), (80, f"{q['S_brute']:.2f}"), (80, f"{q['S_ouvertures']:.2f}"), (80, f"{q['S_nette']:.2f}")], True); y += 10
+    pg.draw_rect(pymupdf.Rect(50, y - 12, 792, y + 112), color=NOI, fill=(1, 1, 0.85), width=0.8)
+    ligne([(330, f"AGGLOS CREUX 15x20x40 : {q['agglos_commande']} u à commander (net {q['agglos_nets']} + 10 %)")], True, h=19)
+    ligne([(330, f"MORTIER des joints : ciment {q['mortier_ciment_t']:.2f} t ; sable {q['mortier_sable_m3']:.2f} m3")], True, h=19)
+    ligne([(330, f"LINTEAUX béton 15x20 ({q['linteaux_ml']:.1f} ml) : {q['linteaux_m3_commande']:.2f} m3 -> ciment {q['linteaux_ciment_t']:.2f} t, sable {q['linteaux_sable_m3']:.2f} m3, gravier {q['linteaux_gravier_m3']:.2f} m3")], True, h=19)
+    ligne([(330, f"CIMENT en plus de la structure : {q['ciment_total_t']:.2f} t = {q['ciment_total_sacs']} sacs ; SABLE en plus : {q['sable_total_m3']:.2f} m3")], True, h=19); y += 22
+    ligne([(330, f"TOTAL GÉNÉRAL structure + maçonnerie : ciment {m['ciment_t'] + q['ciment_total_t']:.2f} t ({m['ciment_sacs_50kg'] + q['ciment_total_sacs']} sacs) ; sable {m['sable_m3'] + q['sable_total_m3']:.2f} m3 ; gravier {m['gravier_m3'] + q['gravier_total_m3']:.2f} m3")], True, h=22)
+    for s in ('HYPOTHÈSES', '- Hauteur de mur = 3.40 (terrasse +10.65 à dalle haute +14.05) moins la hauteur de la poutre qui couvre le mur.',
+              '- Longueurs libres entre nus des poteaux ; ouvertures déduites : fenêtre cuisine 2.00 x 1.25, fenêtre toilette 1.00 x 0.60, deux portes 0.95 x 2.20.',
+              '- Base de prix de l\'atelier (AGC) par m2 : 13.1 agglos, 0.006 t de ciment, 0.022 m3 de sable (mortier dosé à 300, joints et casse compris).',
+              '- Linteaux : 15x20, ouverture + 0.20 d\'appui de chaque côté. Aciers des linteaux exclus (le fer est acheté).',
+              '- Sont exclus : enduits, chape, carrelage, étanchéité, acrotère, escalier et murs de l\'ESC (hors cuisine et toilette), cloisons intérieures.',
+              '- Le mur sud de la cuisine (axe E) est aussi le mur nord de l\'ESC : compté une seule fois, côté cuisine.'):
+        y += 4; txt(pg, 54, y, s, 8.5 if s[0] != 'H' else 10, bold=(s[0] == 'H')); y += 14
+
 # ----------------------------------------------------------------------------- dessin
 def rect_beam(pg, a, b, e=0.15, color=MAG, width=0.9, fill=None):
     (xa, ya), (xb, yb) = pt(*a), pt(*b)
@@ -214,7 +281,7 @@ def construire():
     doc = pymupdf.open(); pg = doc.new_page(width=src.rect.width, height=src.rect.height)
     pg.show_pdf_page(pg.rect, sdoc, PG_EDI)
     plan(pg); cartouche(pg, src)
-    m = metre(); page_metre(doc, m)
+    m = metre(); page_metre(doc, m); q = maconnerie(); page_maco(doc, q, m); m['maconnerie'] = q
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     doc.save(OUT); json.dump(m, open(OUTJ, 'w'), ensure_ascii=False, indent=1)
     return m
@@ -234,4 +301,4 @@ def controler(m):
 if __name__ == '__main__':
     m = construire(); e = controler(m)
     print(json.dumps({k: m[k] for k in ('poteaux_m3', 'poutres_m3', 'dalles_m3', 'beton_net_m3', 'beton_commande_m3', 'ciment_t', 'ciment_sacs_50kg', 'sable_m3', 'gravier_m3', 'hourdis')}, ensure_ascii=False))
-    print('contrôles :', 'OK' if not e else e); sys.exit(1 if e else 0)
+    print(json.dumps(m['maconnerie'], ensure_ascii=False)); print('contrôles :', 'OK' if not e else e); sys.exit(1 if e else 0)
