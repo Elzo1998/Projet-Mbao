@@ -17,6 +17,8 @@ rows = [  # (ouvrage, quantité, unité, type)  type : 'e' enduit mur (m2) ou 'b
     ('Edicule - dalle 12+4 (11.62 m2, perte 10 %)', E['dalle_N6']['m3'], 'm3', 'b'),
     ('Dallage cour arrière (JARDIN 9.69 m2, e 0.10, perte 10 %)', round(9.69 * .10 * PERTE, 3), 'm3', 'b'),
     ('Dallage cour avant (COURS 9.18 m2, e 0.10, perte 10 %)', round(9.18 * .10 * PERTE, 3), 'm3', 'b'),
+    ('Toilette RDC (façade, 2.00 x 1.78 = 3.55 m2) - dallage e 0.10, perte 10 %', round(3.55 * .10 * PERTE, 3), 'm3', 'b'),
+    ('Toilette RDC - enduit intérieur 7.56 m x 3.24 - porte 1.98 - fenêtre 0.60 (à confirmer)', round(7.56 * 3.24 - 1.98 - 0.60, 2), 'm2', 'e'),
     ('Dallage trottoir (2.00 x 8.57 = 17.14 m2, e 0.10, perte 10 %)', round(17.14 * .10 * PERTE, 3), 'm3', 'b')]
 wb = Workbook(); ws = wb.active; ws.title = 'Quantites'
 ws.append(['Prix', 'Ciment F/t', P_CIM, 'Sable F/m3', P_SAB, 'Gravier F/m3', P_GRA]); ws.append([])
