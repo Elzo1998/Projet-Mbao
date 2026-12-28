@@ -1,0 +1,36 @@
+{
+ "enduit_murs": {
+  "int_m2": 46.49,
+  "ext_m2": 52.96,
+  "total_m2": 99.45,
+  "ciment_t": 0.77,
+  "sacs_50kg": 16,
+  "sable_m3": 2.41
+ },
+ "enduit_plafond": {
+  "m2": 11.62,
+  "ciment_t": 0.073,
+  "sable_m3": 0.23
+ },
+ "dalle_N6": {
+  "m3": 0.82,
+  "ciment_t": 0.29,
+  "sacs_50kg": 6,
+  "sable_m3": 0.33,
+  "gravier_m3": 0.65
+ },
+ "poutres_X1_X4": {
+  "m3": 0.91,
+  "ciment_t": 0.32,
+  "sacs_50kg": 7,
+  "sable_m3": 0.37,
+  "gravier_m3": 0.73
+ },
+ "dalle_et_poutres": {
+  "m3": 1.73,
+  "ciment_t": 0.61,
+  "sacs_50kg": 13,
+  "sable_m3": 0.69,
+  "gravier_m3": 1.39
+ }
+}
